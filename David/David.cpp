@@ -1,144 +1,59 @@
-﻿#include <string>
-#include <Windows.h>
-#include <iostream>
+﻿#include <iostream>
+#include <thread>
+#include <future>
+#include <chrono>
 
-using namespace std;
+using namespace std::chrono_literals;
 
-class Person
+// Функция "скачивания" файла
+void DownloadFile(int fileNumber, int downloadTime)
 {
-public:
-    const static inline unsigned int MAX_AGE = 120;
-    string name;
-    unsigned int age;
-    unsigned int* agePointer;
+    std::cout << "Файл " << fileNumber << " начал загрузку...\n";
 
-    void PrintInfo() const;
-
-    explicit Person(string _name, int _age, string _passportData)
+    for (int i = 1; i <= downloadTime; i++)
     {
-        if (_name == "Платон")
-        {
-            cout << "Неподходящие имя!" << endl;
-            name = "Безымянный";
-        }
-        else name = _name;
-
-        if (_age > MAX_AGE) age = MAX_AGE;
-        else if (_age < 0) age = 0;
-        else age = _age;
-
-        agePointer = &age;
-        passportData = _passportData;
-        counter++;
+        std::this_thread::sleep_for(1s);
+        std::cout << "Файл " << fileNumber << " загружается... "
+            << i << " сек\n";
     }
 
-    // Конструктор копирования заменяет копирование по умолчанию
-    Person(Person& other)
-    {
-        name = other.name;
-        age = other.age;
-        agePointer = &age;
-        passportData = other.passportData;
-        educationLevel = other.educationLevel;
-    }
-
-    void SetPassportData(string _passportData)
-    {
-        passportData = _passportData;
-    }
-
-    void SetEducation(string _educationLevel)
-    {
-        educationLevel = _educationLevel;
-    }
-
-    string GetPassportData() const
-    {
-        return passportData;
-    }
-
-    static void GetCounter()
-    {
-        cout << counter << endl;
-    }
-    static inline unsigned int counter;
-
-    Person& operator --()
-    {
-        *agePointer -= 1;
-        return *this;
-    }
-
-    // Перегрузка оператора вычитания с возвращением нового объекта через конструктор
-    // Бинарный оператор с одним параметром
-    Person operator -(const Person& other) const
-    {
-        int temp = age - other.age;
-        if (temp <= 0) temp = 0;
-        return Person{ name, temp, passportData };
-    }
-
-    // При перегрузке операторов не обязательно возвращать объект класса. Это может быть любой объект в зависимости от ситуации.
-    int operator +(int value)
-    {
-        return age + value;
-    }
-
-    // Логические операторы
-    bool operator ==(const Person& other) const // на дз почему можно вызвать приватный passportData
-    {
-        if (name == other.name && age == other.age && passportData == other.passportData)
-        {
-            return true;
-        }
-        else return false;
-    }
-
-    bool operator >(const Person& other) const
-    {
-        return age > other.age;
-    }
-
-protected:
-    string passportData;
-    string educationLevel;
-};
-
-// Бинарный оператор с двумя параметрами перегружается вне класса, поскольку принимает два независимых объекта
-Person operator +(const Person& person1, const Person& person2)
-{
-    int temp = person1.age + person2.age;
-    if (temp <= 0) temp = 0;
-    return Person{ person1.name, temp, person1.GetPassportData() };
-}
-
-// операторы потока не относятся к классу, поэтому должны быть переопределены вне его.
-ostream& operator <<(ostream& stream, const Person& person)
-{
-    stream << "Имя: " << person.name << ". Возраст: " << *person.agePointer << endl; return stream;
-}
-
-void Person::PrintInfo() const
-{
-    cout << "Имя: " << name << ". Возраст: " << *agePointer << endl;
-    cout << "Серия и номер паспорта: " << passportData << endl;
+    std::cout << "Файл " << fileNumber << " загружен!\n";
 }
 
 int main()
 {
-    setlocale(LC_ALL, "Ru");
-    SetConsoleCP(1251);
-    SetConsoleOutputCP(1251);
+    setlocale(LC_ALL, "ru");
+    auto startTime = std::chrono::steady_clock::now();
 
-    Person chelovek1("Leon", 17, "4444 666666");
-    Person chelovek2("Zloy David B myte .", 10, "4444 666666");
-    chelovek1.PrintInfo();
-    chelovek2.PrintInfo();
-    //cout << chelovek1 - chelovek2;
-    //cout << chelovek1 + chelovek2;
-    cout << chelovek2 + 7;
-    chelovek2.PrintInfo();
+    // Запуск трёх загрузок параллельно
+    std::future<void> file1 =
+        std::async(std::launch::async, DownloadFile, 1, 3);
 
-    cout << (chelovek1 == chelovek2);
-    cout << (chelovek1 > chelovek2);
+    std::future<void> file2 =
+        std::async(std::launch::async, DownloadFile, 2, 5);
+
+    std::future<void> file3 =
+        std::async(std::launch::async, DownloadFile, 3, 4);
+
+    // Основной поток работает параллельно
+    for (int i = 0; i < 6; i++)
+    {
+        std::this_thread::sleep_for(2s);
+        std::cout << "Main поток работает и не заблокирован...\n";
+    }
+
+    // Ожидание завершения всех загрузок
+    file1.get();
+    file2.get();
+    file3.get();
+
+    auto endTime = std::chrono::steady_clock::now();
+    auto totalTime =
+        std::chrono::duration_cast<std::chrono::seconds>(endTime - startTime);
+
+    std::cout << "\nВсе файлы загружены!\n";
+    std::cout << "Общее время загрузки: "
+        << totalTime.count() << " секунд\n";
+
+    system("pause");
 }
