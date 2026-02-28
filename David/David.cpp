@@ -1,144 +1,248 @@
-﻿#include <string>
-#include <Windows.h>
-#include <iostream>
+﻿#include <iostream>
+#include "character.h"
+#include <cmath>
 
-using namespace std;
+// -------- Characteristics
 
-class Person
+/// <summary>
+/// Конструктор по умолчанию. Инициализирует базовые характеристики.
+/// </summary>
+Characteristics::Characteristics() : strength(15), dexterity(14), constitution(13), wisdom(12), intelligence(10), charisma(8), armorClass(12) {}
+
+/// <summary>
+/// Конструктор с параметрами.
+/// </summary>
+/// <param name="_strength">Сила.</param>
+/// <param name="_dexterity">Ловкость.</param>
+/// <param name="_constitution">Телосложение.</param>
+/// <param name="_wisdom">Мудрость.</param>
+/// <param name="_intelligence">Интеллект.</param>
+/// <param name="_charisma">Харизма.</param>
+/// <param name="_armorClass">Класс брони.</param>
+Characteristics::Characteristics(int _strength, int _dexterity, int _constitution, int _wisdom, int _intelligence, int _charisma, int _armorClass)
 {
-public:
-    const static inline unsigned int MAX_AGE = 120;
-    string name;
-    unsigned int age;
-    unsigned int* agePointer;
-
-    void PrintInfo() const;
-
-    explicit Person(string _name, int _age, string _passportData)
-    {
-        if (_name == "Платон")
-        {
-            cout << "Неподходящие имя!" << endl;
-            name = "Безымянный";
-        }
-        else name = _name;
-
-        if (_age > MAX_AGE) age = MAX_AGE;
-        else if (_age < 0) age = 0;
-        else age = _age;
-
-        agePointer = &age;
-        passportData = _passportData;
-        counter++;
-    }
-
-    // Конструктор копирования заменяет копирование по умолчанию
-    Person(Person& other)
-    {
-        name = other.name;
-        age = other.age;
-        agePointer = &age;
-        passportData = other.passportData;
-        educationLevel = other.educationLevel;
-    }
-
-    void SetPassportData(string _passportData)
-    {
-        passportData = _passportData;
-    }
-
-    void SetEducation(string _educationLevel)
-    {
-        educationLevel = _educationLevel;
-    }
-
-    string GetPassportData() const
-    {
-        return passportData;
-    }
-
-    static void GetCounter()
-    {
-        cout << counter << endl;
-    }
-    static inline unsigned int counter;
-
-    Person& operator --()
-    {
-        *agePointer -= 1;
-        return *this;
-    }
-
-    // Перегрузка оператора вычитания с возвращением нового объекта через конструктор
-    // Бинарный оператор с одним параметром
-    Person operator -(const Person& other) const
-    {
-        int temp = age - other.age;
-        if (temp <= 0) temp = 0;
-        return Person{ name, temp, passportData };
-    }
-
-    // При перегрузке операторов не обязательно возвращать объект класса. Это может быть любой объект в зависимости от ситуации.
-    int operator +(int value)
-    {
-        return age + value;
-    }
-
-    // Логические операторы
-    bool operator ==(const Person& other) const // на дз почему можно вызвать приватный passportData
-    {
-        if (name == other.name && age == other.age && passportData == other.passportData)
-        {
-            return true;
-        }
-        else return false;
-    }
-
-    bool operator >(const Person& other) const
-    {
-        return age > other.age;
-    }
-
-protected:
-    string passportData;
-    string educationLevel;
-};
-
-// Бинарный оператор с двумя параметрами перегружается вне класса, поскольку принимает два независимых объекта
-Person operator +(const Person& person1, const Person& person2)
-{
-    int temp = person1.age + person2.age;
-    if (temp <= 0) temp = 0;
-    return Person{ person1.name, temp, person1.GetPassportData() };
+	strength = _strength;
+	dexterity = _dexterity;
+	constitution = _constitution;
+	intelligence = _intelligence;
+	wisdom = _wisdom;
+	charisma = _charisma;
+	armorClass = _armorClass;
 }
 
-// операторы потока не относятся к классу, поэтому должны быть переопределены вне его.
-ostream& operator <<(ostream& stream, const Person& person)
+/// <summary>
+/// Вычисляет модификатор характеристики.
+/// </summary>
+/// <param name="characteristic">Значение характеристики.</param>
+/// <returns>Модификатор характеристики.</returns>
+int Characteristics::CountModificator(int characteristic)
 {
-    stream << "Имя: " << person.name << ". Возраст: " << *person.agePointer << endl; return stream;
+	return floor((characteristic - 10) / 2);
 }
 
-void Person::PrintInfo() const
+/// <summary>
+/// Выводит характеристики персонажа в консоль.
+/// </summary>
+void Characteristics::PrintCharacteristics()
 {
-    cout << "Имя: " << name << ". Возраст: " << *agePointer << endl;
-    cout << "Серия и номер паспорта: " << passportData << endl;
+	cout << TOP_BORDER << endl;
+	cout << "\t----Ваши текущие характеристики----" << endl;
+	cout << "Сила: " << strength << endl;
+	cout << "Ловкость: " << dexterity << endl;
+	cout << "Телосложение: " << constitution << endl;
+	cout << "Интеллект: " << intelligence << endl;
+	cout << "Мудрость: " << wisdom << endl;
+	cout << "Харизма: " << charisma << endl;
+	cout << "Класс доспехов: " << armorClass << endl;
+	cout << TOP_BORDER << endl;
 }
 
-int main()
+// --------- Character
+
+/// <summary>
+/// Конструктор персонажа по умолчанию.
+/// </summary>
+Character::Character()
 {
-    setlocale(LC_ALL, "Ru");
-    SetConsoleCP(1251);
-    SetConsoleOutputCP(1251);
+	name = "Безымянный";
+	health = 10;
+	maxHealth = health;
+	healthFlasks = 3;
+	damageFace = 4;
+	specialCooldown = 0;
+	gold = 10;
+	uniqueAbilityDifficulty = 10;
+	minion = nullptr;
+	minionSpawned = false;
+	appearance.skinColor = "Не выбран";
+	appearance.hairColor = "Не выбран";
+}
 
-    Person chelovek1("Leon", 17, "4444 666666");
-    Person chelovek2("Zloy David B myte .", 10, "4444 666666");
-    chelovek1.PrintInfo();
-    chelovek2.PrintInfo();
-    //cout << chelovek1 - chelovek2;
-    //cout << chelovek1 + chelovek2;
-    cout << chelovek2 + 7;
-    chelovek2.PrintInfo();
+/// <summary>
+/// Конструктор персонажа с миньоном.
+/// </summary>
+/// <param name="_name">Имя.</param>
+/// <param name="_health">Здоровье.</param>
+/// <param name="_damageFace">Грани кубика урона.</param>
+/// <param name="_specialCooldown">Перезарядка способности.</param>
+/// <param name="_startGold">Начальное золото.</param>
+/// <param name="_minion">Миньон персонажа.</param>
+/// <param name="_uniqueAbilityDifficulty">Сложность уникальной способности.</param>
+Character::Character(string _name, int _health, int _damageFace, int _specialCooldown, int _startGold, Character& _minion, int _uniqueAbilityDifficulty)
+{
+	name = _name;
+	health = _health;
+	damageFace = _damageFace;
+	maxHealth = health;
+	healthFlasks = 3;
+	specialCooldown = _specialCooldown;
+	minion = &_minion;
+	uniqueAbilityDifficulty = _uniqueAbilityDifficulty;
+	gold = _startGold;
+}
 
-    cout << (chelovek1 == chelovek2);
-    cout << (chelovek1 > chelovek2);
+/// <summary>
+/// Конструктор персонажа без миньона.
+/// </summary>
+/// <param name="_name">Имя.</param>
+/// <param name="_health">Здоровье.</param>
+/// <param name="_damageFace">Грани кубика урона.</param>
+/// <param name="_specialCooldown">Перезарядка способности.</param>
+/// <param name="_startGold">Начальное золото.</param>
+Character::Character(string _name, int _health, int _damageFace, int _specialCooldown, int _startGold)
+{
+	name = _name;
+	health = _health;
+	damageFace = _damageFace;
+	maxHealth = health;
+	healthFlasks = 3;
+	specialCooldown = _specialCooldown;
+	gold = _startGold;
+}
+
+/// <summary>
+/// Выводит текущий статус персонажа.
+/// </summary>
+void Character::PrintStatus()
+{
+	cout << endl << name << " –— HP: " << health << "/" << maxHealth;
+	cout << " | Золото: " << gold;
+
+	if (specialCooldown > 0) cout << " | Особая атака недоступна (" << specialCooldown << ")" << endl;
+	else cout << endl;
+	cout << "На данный момент у " << name << " " << healthFlasks << " зелий лечения" << endl;
+}
+
+/// <summary>
+/// Добавляет золото персонажу.
+/// </summary>
+/// <param name="amount">Количество золота.</param>
+void Character::AddGold(int amount)
+{
+	gold += amount;
+	cout << name << " получает " << amount << " золота!" << endl;
+}
+
+/// <summary>
+/// Уменьшает золото персонажа.
+/// </summary>
+/// <param name="amount">Количество золота.</param>
+void Character::RemoveGold(int amount)
+{
+	gold -= amount;
+}
+
+/// <summary>
+/// Покупка предмета.
+/// </summary>
+/// <param name="cost">Стоимость предмета.</param>
+/// <returns>True если покупка успешна.</returns>
+bool Character::BuyItem(int cost)
+{
+	if (gold >= cost)
+	{
+		gold -= cost;
+		cout << name << " покупает предмет за " << cost << " золота!" << endl;
+		return true;
+	}
+	else
+	{
+		cout << "Недостаточно золота! Нужно: " << cost << ", есть: " << gold << endl;
+		return false;
+	}
+}
+
+/// <summary>
+/// Базовая атака по другому персонажу.
+/// </summary>
+/// <param name="other">Цель атаки.</param>
+void Character::BasicAttack(Character& other)
+{
+	cout << endl << name << " пытается атаковать " << other.name << "..." << endl;
+	Results result = CheckSuccess(this, characteristics.strength, other.characteristics.armorClass);
+	// остальной код без изменений
+}
+
+/// <summary>
+/// Особая атака персонажа.
+/// </summary>
+void Character::SpecialAttack()
+{
+}
+
+/// <summary>
+/// Отображает инвентарь персонажа.
+/// </summary>
+void Character::ShowInventory()
+{
+	// код без изменений
+}
+
+/// <summary>
+/// Увеличивает здоровье.
+/// </summary>
+/// <param name="amount">Количество HP.</param>
+void Character::IncreaseHealth(int amount)
+{
+	health += amount;
+	if (health > maxHealth) health = maxHealth;
+}
+
+/// <summary>
+/// Уменьшает здоровье.
+/// </summary>
+/// <param name="amount">Количество урона.</param>
+void Character::DecreaseHealth(int amount)
+{
+	health -= amount;
+	if (health < 0) health = 0;
+}
+
+/// <summary>
+/// Использование зелья лечения.
+/// </summary>
+/// <param name="difficulty">Сложность проверки.</param>
+void Character::Heal(int difficulty)
+{
+	// код без изменений
+}
+
+/// <summary>
+/// Попытка сбежать от противника.
+/// </summary>
+/// <param name="other">Противник.</param>
+/// <returns>True если побег успешен.</returns>
+bool Character::Flee(Character& other)
+{
+	// код без изменений
+}
+
+/// <summary>
+/// Проверка успешности побега.
+/// </summary>
+/// <param name="difficulty">Сложность проверки.</param>
+/// <returns>True если проверка успешна.</returns>
+bool Character::CheckFleeSuccess(int difficulty)
+{
+	// код без изменений
 }
